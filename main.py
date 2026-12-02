@@ -1,4 +1,4 @@
-"""Simple Cashier — Minggu 08 (UTS Checkpoint W01-07)."""
+﻿"""Simple Cashier — Minggu 09 (Database)."""
 
 from models.digital_product import DigitalProduct
 from models.food_product import FoodProduct
@@ -9,9 +9,6 @@ from repositories.product_repository import ProductRepository
 from services.action_history import ActionHistory
 from services.order_queue import OrderQueue
 
-PRODUCTS_PATH = "data/products.csv"
-ORDERS_PATH = "data/orders.json"
-
 
 def judul(teks):
     print()
@@ -20,7 +17,7 @@ def judul(teks):
 
 print("====================")
 print("   SIMPLE CASHIER")
-print("   UTS Checkpoint W01-07")
+print("   Minggu 09 — Database")
 print("====================")
 
 # ------------------------------------------------------------------
@@ -62,20 +59,19 @@ for item in varian:
     print(f"{item.code:5} {item.get_description()}")
 
 # ------------------------------------------------------------------
-# Minggu 07 — Repository & File (memuat data nyata)
+# Minggu 07 & 09 — Repository & Database
 # ------------------------------------------------------------------
-judul("W07 Repository & File")
+judul("W09 Repository & Database")
 
-product_repository = ProductRepository(PRODUCTS_PATH)
-order_repository = OrderRepository(ORDERS_PATH)
+product_repository = ProductRepository()
+order_repository = OrderRepository()
 
 catalog = ProductCatalog()
 
 for product in product_repository.load():
     catalog.add(product)
 
-print("Dimuat dari", PRODUCTS_PATH, ":", len(catalog.all()), "produk")
-print("File tidak ada :", ProductRepository("data/hilang.csv").load())
+print("Dimuat dari database :", len(catalog.all()), "produk")
 
 # ------------------------------------------------------------------
 # Minggu 05 — List & Dictionary
@@ -86,7 +82,8 @@ for item in catalog.all():
     print(f"{item.code:5} {item.name:12} {item.price:>6} stock {item.stock}")
 
 print()
-print("get('P001') :", catalog.get("P001").name, "(dictionary, satu langkah)")
+p001 = catalog.get("P001")
+print("get('P001') :", p001.name if p001 else None, "(dictionary, satu langkah)")
 print("get('P999') :", catalog.get("P999"), "(tidak error)")
 print("search('teh') :", [p.name for p in catalog.search("teh")])
 print("search('TEH') :", [p.name for p in catalog.search("TEH")])
@@ -110,34 +107,42 @@ print("Stack keluar :", history.pop(), history.pop(), history.pop(), "(LIFO)")
 print("Queue kosong :", queue.dequeue(), "| Stack kosong:", history.pop())
 
 # ------------------------------------------------------------------
-# Alur penuh: Object -> Struktur Data -> Repository -> File
+# Alur penuh: Object -> Struktur Data -> Repository -> Database
 # ------------------------------------------------------------------
-judul("Alur penuh: Object -> Struktur Data -> Repository -> File")
+judul("Transaksi lalu simpan ke database")
 
 indomie = catalog.get("P001")
 jumlah = 3
 
-print("Stock Indomie :", indomie.stock)
+if indomie is None:
+    print("Produk P001 tidak ditemukan di katalog.")
+else:
+    print("Stock Indomie sebelum :", indomie.stock)
 
-if indomie.stock >= jumlah:
-    indomie.reduce_stock(jumlah)
+    if indomie.stock >= jumlah:
+        # Aturan bisnis tetap dijaga model, bukan oleh SQL.
+        indomie.reduce_stock(jumlah)
+        history.push(f"jual Indomie x{jumlah}")
 
-    orders = order_repository.load()
-    nomor_order = len(orders) + 1
-    order = f"ORD-{nomor_order:03d} Indomie x{jumlah}"
-    orders.append(order)
+        order = {
+            "order_id": order_repository.next_order_id(),
+            "total": indomie.price * jumlah,
+            "status": "PAID",
+            "items": [{"code": indomie.code, "quantity": jumlah}],
+        }
 
-    product_repository.save(catalog.all())
-    order_repository.save(orders)
+        product_repository.save(catalog.all())
+        order_repository.save(order)
 
-    print("Setelah jual", jumlah, ":", indomie.stock, "-> tersimpan")
+        print("Setelah jual", jumlah, ":", indomie.stock, "-> tersimpan ke database")
+    else:
+        print(f"Stok Indomie tidak cukup untuk jual {jumlah} (tersisa {indomie.stock}).")
 
-segar = ProductRepository(PRODUCTS_PATH).load()
-indomie_lagi = next(p for p in segar if p.code == "P001")
-print("Baca ulang :", indomie_lagi.stock)
-print("Order tersimpan :", len(OrderRepository(ORDERS_PATH).load()), "order")
+segar = ProductRepository().load()
+indomie_lagi = next((p for p in segar if p.code == "P001"), None)
+print("Baca ulang :", indomie_lagi.stock if indomie_lagi else "tidak ditemukan")
+print("Order tersimpan :", len(OrderRepository().load()), "order")
 
 print()
 print("--- Rantai yang harus bisa dijelaskan ---")
-print("Class -> Object -> Data Structure -> Repository -> File")
-print("Minggu 09 mengganti ujung 'File' menjadi 'Database'.")
+print("Class -> Object -> Data Structure -> Repository -> Database")

@@ -27,6 +27,7 @@ class ProductRepository:
             # Tabel belum ada. Sama semangatnya dengan FileNotFoundError
             # di Minggu 07: program tetap jalan dengan data kosong.
             return []
+
         for row in rows:
             # Kolom INTEGER sudah bertipe int, tidak perlu int() manual
             # seperti pada csv.DictReader.
@@ -59,6 +60,8 @@ class ProductRepository:
                 "SELECT code, name, price, stock FROM products WHERE code = ?",
                 (code,),
             ).fetchone()
+
         if row is None:
             return None
+
         return Product(row["code"], row["name"], row["price"], row["stock"])
